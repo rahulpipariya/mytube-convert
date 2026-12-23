@@ -1,1 +1,159 @@
 
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MyTube Converter</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#101827;
+ color:white;
+}
+header{
+ padding:22px;
+ text-align:center;
+ background:#172438;
+ font-size:25px;
+ font-weight:bold;
+}
+header span{color:#38bdf8}
+.container{
+ max-width:550px;
+ margin:65px auto;
+ padding:25px;
+ text-align:center;
+}
+h1{font-size:30px}
+p{color:#b8c4d5;line-height:1.6}
+input{
+ width:100%;
+ padding:16px;
+ border-radius:9px;
+ border:none;
+ margin:22px 0;
+ font-size:15px;
+}
+.formats{
+ display:flex;
+ gap:12px;
+ margin-bottom:20px;
+}
+.formats button{
+ flex:1;
+ padding:14px;
+ border:1px solid #38bdf8;
+ background:#172438;
+ color:white;
+ border-radius:8px;
+ font-size:17px;
+ cursor:pointer;
+}
+.formats button.active{
+ background:#0284c7;
+}
+.convert{
+ width:100%;
+ padding:16px;
+ background:#16a34a;
+ color:white;
+ border:none;
+ border-radius:8px;
+ font-size:18px;
+ cursor:pointer;
+}
+#message{
+ margin-top:22px;
+ padding:14px;
+ border-radius:8px;
+ background:#172438;
+ color:#cbd5e1;
+ line-height:1.6;
+}
+footer{
+ text-align:center;
+ color:#8290a5;
+ padding:25px;
+ font-size:13px;
+}
+</style>
+</head>
+<body>
+
+<header>MyTube <span>Converter</span></header>
+
+<div class="container">
+<h1>YouTube Converter</h1>
+<p>अपना YouTube वीडियो लिंक यहाँ डालें</p>
+
+<input id="url" type="url"
+placeholder="Paste YouTube video URL here">
+
+<div class="formats">
+<button id="mp3" class="active"
+onclick="choose('MP3')">MP3</button>
+<button id="mp4"
+onclick="choose('MP4')">MP4</button>
+</div>
+
+<button class="convert" onclick="convertVideo()">
+Convert
+</button>
+
+<div id="message">
+यहाँ कन्वर्जन की जानकारी दिखाई देगी।
+</div>
+</div>
+
+<footer>
+MyTube Converter | Free Website
+</footer>
+
+<script>
+let format="MP3";
+
+function choose(type){
+ format=type;
+ document.getElementById("mp3").classList.toggle("active",type==="MP3");
+ document.getElementById("mp4").classList.toggle("active",type==="MP4");
+}
+
+function convertVideo(){
+ const url=document.getElementById("url").value.trim();
+ const message=document.getElementById("message");
+
+ if(!url){
+  message.innerText="कृपया YouTube लिंक डालें।";
+  return;
+ }
+
+ try{
+  const parsed=new URL(url);
+  const valid =
+   (parsed.hostname==="youtube.com" ||
+    parsed.hostname==="www.youtube.com" ||
+    parsed.hostname==="m.youtube.com" ||
+    parsed.hostname==="youtu.be");
+
+  if(!valid){
+   message.innerText="कृपया सही YouTube लिंक डालें।";
+   return;
+  }
+
+  message.innerText=
+   "लिंक सही है और "+format+
+   " चुना गया है। वास्तविक डाउनलोड के लिए "+
+   "YouTube द्वारा अनुमत अधिकृत डाउनलोड सुविधा "+
+   "की आवश्यकता है। यह डेमो अभी फाइल डाउनलोड नहीं करता।";
+
+ }catch(e){
+  message.innerText="लिंक सही नहीं है। दोबारा जाँचें।";
+ }
+}
+</script>
+</body>
+</html>
+

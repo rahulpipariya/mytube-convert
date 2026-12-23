@@ -150,7 +150,50 @@ async function loadPreview(value){
   message.innerText="वीडियो की जानकारी नहीं मिली। लिंक जाँचें या दूसरा वीडियो आजमाएँ।";
  }
 }
-function downloadOfficialMP3(){
+
+async function downloadOfficialMP3(){
+ const link=document.getElementById("mp3url").value.trim();
+
+ try{
+  const u=new URL(link);
+
+  if(u.protocol!=="https:" ||
+     !u.pathname.toLowerCase().endsWith(".mp3")){
+   throw new Error("Invalid MP3 URL");
+  }
+
+  message.innerText="MP3 डाउनलोड हो रही है...";
+
+  const response=await fetch(u.href);
+
+  if(!response.ok) throw new Error("Download failed");
+
+  const blob=await response.blob();
+
+  if(!blob.type.startsWith("audio/") &&
+     !u.pathname.toLowerCase().endsWith(".mp3")){
+   throw new Error("Not an audio file");
+  }
+
+  const objectURL=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+
+  a.href=objectURL;
+  a.download="MyTube-Audio.mp3";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  setTimeout(()=>URL.revokeObjectURL(objectURL),60000);
+
+  message.innerText="MP3 डाउनलोड शुरू हो गया।";
+
+ }catch(e){
+  message.innerText=
+   "डाउनलोड नहीं हुआ। MP3 सर्वर CORS की अनुमति नहीं दे रहा हो सकता है।";
+ }
+}
+{
  const link=document.getElementById("mp3url").value.trim();
 
  try{

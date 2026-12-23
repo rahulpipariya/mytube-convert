@@ -150,7 +150,23 @@ async function loadPreview(value){
   message.innerText="वीडियो की जानकारी नहीं मिली। लिंक जाँचें या दूसरा वीडियो आजमाएँ।";
  }
 }
+function downloadOfficialMP3(){
+ const link=document.getElementById("mp3url").value.trim();
 
+ try{
+  const u=new URL(link);
+
+  if(u.protocol!=="https:" ||
+     !u.pathname.toLowerCase().endsWith(".mp3")){
+   throw new Error();
+  }
+
+  window.open(u.href,"_blank","noopener");
+  message.innerText="Official MP3 link opened.";
+ }catch(e){
+  message.innerText="Valid HTTPS direct MP3 link डालें।";
+ }
+}
 function convertVideo(){
  if(!videoUrl){
   message.innerText="पहले सही YouTube वीडियो लिंक डालें।";

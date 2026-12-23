@@ -3,82 +3,27 @@
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MyTube Converter</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;
- font-family:Arial,sans-serif;
- background:#101827;
- color:white;
-}
-header{
- padding:22px;
- text-align:center;
- background:#172438;
- font-size:25px;
- font-weight:bold;
-}
+body{margin:0;background:#101827;color:white;font-family:Arial}
+header{background:#172438;text-align:center;padding:22px;font-size:25px;font-weight:bold}
 header span{color:#38bdf8}
-.container{
- max-width:550px;
- margin:65px auto;
- padding:25px;
- text-align:center;
-}
-h1{font-size:30px}
-p{color:#b8c4d5;line-height:1.6}
-input{
- width:100%;
- padding:16px;
- border-radius:9px;
- border:none;
- margin:22px 0;
- font-size:15px;
-}
-.formats{
- display:flex;
- gap:12px;
- margin-bottom:20px;
-}
-.formats button{
- flex:1;
- padding:14px;
- border:1px solid #38bdf8;
- background:#172438;
- color:white;
- border-radius:8px;
- font-size:17px;
- cursor:pointer;
-}
-.formats button.active{
- background:#0284c7;
-}
-.convert{
- width:100%;
- padding:16px;
- background:#16a34a;
- color:white;
- border:none;
- border-radius:8px;
- font-size:18px;
- cursor:pointer;
-}
-#message{
- margin-top:22px;
- padding:14px;
- border-radius:8px;
- background:#172438;
- color:#cbd5e1;
- line-height:1.6;
-}
-footer{
- text-align:center;
- color:#8290a5;
- padding:25px;
- font-size:13px;
-}
+.container{max-width:550px;margin:45px auto;padding:22px;text-align:center}
+h1{font-size:29px}
+p{color:#b8c4d5;line-height:1.5}
+input{width:100%;padding:16px;border:0;border-radius:9px;margin:18px 0;font-size:15px}
+.formats{display:flex;gap:12px;margin:15px 0}
+.formats button{flex:1;padding:14px;background:#172438;color:white;border:1px solid #38bdf8;border-radius:8px;font-size:17px}
+.formats button.active{background:#0284c7}
+.convert{width:100%;padding:16px;background:#16a34a;color:white;border:0;border-radius:8px;font-size:18px}
+#preview{display:none;background:#172438;border-radius:12px;padding:14px;margin:15px 0;text-align:left}
+#preview img{width:100%;border-radius:8px}
+#title{font-size:17px;font-weight:bold;margin-top:12px}
+#channel{color:#aab8cb;margin-top:8px;font-size:14px}
+#message{margin-top:20px;padding:14px;background:#172438;border-radius:8px;color:#cbd5e1;line-height:1.6}
+footer{text-align:center;color:#8290a5;padding:25px;font-size:13px}
 </style>
 </head>
 <body>
@@ -87,33 +32,37 @@ footer{
 
 <div class="container">
 <h1>YouTube Converter</h1>
-<p>अपना YouTube वीडियो लिंक यहाँ डालें</p>
+<p>YouTube वीडियो का लिंक यहाँ डालें</p>
 
 <input id="url" type="url"
-placeholder="Paste YouTube video URL here">
+placeholder="Paste YouTube link here">
+
+<div id="preview">
+<img id="thumbnail" alt="Video thumbnail">
+<div id="title"></div>
+<div id="channel"></div>
+</div>
 
 <div class="formats">
-<button id="mp3" class="active"
-onclick="choose('MP3')">MP3</button>
-<button id="mp4"
-onclick="choose('MP4')">MP4</button>
+<button id="mp3" class="active" onclick="choose('MP3')">MP3</button>
+<button id="mp4" onclick="choose('MP4')">MP4</button>
 </div>
 
-<button class="convert" onclick="convertVideo()">
-Convert
-</button>
+<button class="convert" onclick="convertVideo()">Convert</button>
 
-<div id="message">
-यहाँ कन्वर्जन की जानकारी दिखाई देगी।
-</div>
+<div id="message">YouTube लिंक डालने पर वीडियो Preview दिखाई देगा।</div>
 </div>
 
-<footer>
-MyTube Converter | Free Website
-</footer>
+<footer>MyTube Converter | Free Website</footer>
 
 <script>
 let format="MP3";
+let videoUrl="";
+let timer;
+
+const urlInput=document.getElementById("url");
+const preview=document.getElementById("preview");
+const message=document.getElementById("message");
 
 function choose(type){
  format=type;
@@ -121,39 +70,77 @@ function choose(type){
  document.getElementById("mp4").classList.toggle("active",type==="MP4");
 }
 
-function convertVideo(){
- const url=document.getElementById("url").value.trim();
- const message=document.getElementById("message");
+function getVideoId(value){
+ try{
+  const u=new URL(value);
+  let id="";
 
- if(!url){
-  message.innerText="कृपया YouTube लिंक डालें।";
+  if(u.hostname==="youtu.be"){
+   id=u.pathname.slice(1).split("/")[0];
+  }else if(
+   ["youtube.com","www.youtube.com","m.youtube.com"].includes(u.hostname)
+  ){
+   if(u.pathname==="/watch") id=u.searchParams.get("v");
+   else if(u.pathname.startsWith("/shorts/")) id=u.pathname.split("/")[2];
+   else if(u.pathname.startsWith("/embed/")) id=u.pathname.split("/")[2];
+  }
+
+  return /^[a-zA-Z0-9_-]{11}$/.test(id||"")?id:null;
+ }catch(e){return null}
+}
+
+urlInput.addEventListener("input",()=>{
+ clearTimeout(timer);
+ preview.style.display="none";
+ videoUrl="";
+ const value=urlInput.value.trim();
+
+ if(!value)return;
+
+ timer=setTimeout(()=>loadPreview(value),600);
+});
+
+async function loadPreview(value){
+ const id=getVideoId(value);
+
+ if(!id){
+  message.innerText="सही YouTube वीडियो लिंक डालें।";
   return;
  }
 
+ videoUrl="https://www.youtube.com/watch?v="+id;
+ message.innerText="वीडियो की जानकारी लोड हो रही है...";
+
  try{
-  const parsed=new URL(url);
-  const valid =
-   (parsed.hostname==="youtube.com" ||
-    parsed.hostname==="www.youtube.com" ||
-    parsed.hostname==="m.youtube.com" ||
-    parsed.hostname==="youtu.be");
+  const api="https://www.youtube.com/oembed?format=json&url="+encodeURIComponent(videoUrl);
+  const response=await fetch(api);
 
-  if(!valid){
-   message.innerText="कृपया सही YouTube लिंक डालें।";
-   return;
-  }
+  if(!response.ok)throw new Error("Video unavailable");
 
-  message.innerText=
-   "लिंक सही है और "+format+
-   " चुना गया है। वास्तविक डाउनलोड के लिए "+
-   "YouTube द्वारा अनुमत अधिकृत डाउनलोड सुविधा "+
-   "की आवश्यकता है। यह डेमो अभी फाइल डाउनलोड नहीं करता।";
+  const data=await response.json();
 
+  document.getElementById("thumbnail").src=data.thumbnail_url;
+  document.getElementById("title").textContent=data.title;
+  document.getElementById("channel").textContent="Channel: "+data.author_name;
+
+  preview.style.display="block";
+  message.innerText="वीडियो Preview तैयार है।";
  }catch(e){
-  message.innerText="लिंक सही नहीं है। दोबारा जाँचें।";
+  preview.style.display="none";
+  message.innerText="वीडियो की जानकारी नहीं मिली। लिंक जाँचें या दूसरा वीडियो आजमाएँ।";
  }
+}
+
+function convertVideo(){
+ if(!videoUrl){
+  message.innerText="पहले सही YouTube वीडियो लिंक डालें।";
+  return;
+ }
+
+ message.innerText=
+ "आपने "+format+" चुना है। यह वेबसाइट अभी Preview दिखाती है। "+
+ "डाउनलोड के लिए YouTube द्वारा अधिकृत डाउनलोड सुविधा आवश्यक है।";
 }
 </script>
 </body>
 </html>
-

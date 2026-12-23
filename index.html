@@ -129,7 +129,7 @@ async function loadPreview(value){
 
   document.getElementById("thumbnail").src=data.thumbnail_url;
   document.getElementById("title").textContent=data.title;
-  document.getElementById("channel").textContent="Channel: "+data.author_name;
+  document.getElementById("channel").textContent="Channel: "+data.author_name;document.getElementById("watchButton").href=videoUrl; 
 
   preview.style.display="block";
   message.innerText="वीडियो Preview तैयार है।";
